@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>File d'attente</title>
+    <link rel="stylesheet" href="/styles.css"/>
+</head>
+<body>
+<header class="topbar">
+    <div class="content">
+        <div class="brand">
+            <div class="brand-mark">MR</div>
+            <div class="brand-title">Micro RendezVous</div>
+        </div>
+        <nav class="nav-links">
+            <a href="/services">Catalogue</a>
+            <a href="/my-bookings">Mes rendez-vous</a>
+            <a class="btn btn-ghost" href="/logout">Deconnexion</a>
+        </nav>
+    </div>
+</header>
+
+<main class="page">
+    <section class="hero reveal">
+        <div>
+            <p class="eyebrow">File d'attente</p>
+            <h1>Service [[${serviceId}]]</h1>
+            <p>Cette page affiche les entrees en attente et permet d'appeler le prochain client.</p>
+        </div>
+        <div class="hero-card">
+            <h3>Action rapide</h3>
+            <p>Utilisez le bouton pour appeler le prochain client.</p>
+        </div>
+    </section>
+
+    <section class="card reveal delay-1">
+        <div class="card-header">
+            <h2>En attente</h2>
+            <form th:action="@{'/queue/' + ${serviceId} + '/next'}" method="post">
+                <button class="btn btn-primary" type="submit">Appeler le prochain</button>
+            </form>
+        </div>
+        <table class="table">
+            <thead>
+            <tr>
+                <th>Booking</th>
+                <th>Arrivee</th>
+                <th>Status</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="e : ${entries}">
+                <td th:text="${e.bookingId}"></td>
+                <td th:text="${e.arrivalTime}"></td>
+                <td>
+                    <span class="badge"
+                          th:classappend="${e.status == 'WAITING'} ? ' pending' : ' success'"
+                          th:text="${e.status}"></span>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+
+</body>
+</html>

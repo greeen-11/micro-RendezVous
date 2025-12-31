@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Mes rendez-vous</title>
+    <link rel="stylesheet" href="/styles.css"/>
+</head>
+<body>
+<header class="topbar">
+    <div class="content">
+        <div class="brand">
+            <div class="brand-mark">MR</div>
+            <div class="brand-title">Micro RendezVous</div>
+        </div>
+        <nav class="nav-links">
+            <a href="/services">Catalogue</a>
+            <a class="is-active" href="/my-bookings">Mes rendez-vous</a>
+            <a class="btn btn-ghost" href="/logout">Deconnexion</a>
+        </nav>
+    </div>
+</header>
+
+<main class="page">
+    <section class="hero reveal">
+        <div>
+            <p class="eyebrow">Etape 4</p>
+            <h1>Suivre vos rendez-vous</h1>
+            <p>Consultez vos reservations et effectuez le check-in pour entrer dans la file d'attente.</p>
+        </div>
+        <div class="hero-card">
+            <h3>Astuce</h3>
+            <p>Le check-in envoie la reservation vers le service de file d'attente.</p>
+        </div>
+    </section>
+
+    <section class="steps reveal delay-1">
+        <div class="step"><span>1</span>Catalogue</div>
+        <div class="step"><span>2</span>Reservation</div>
+        <div class="step"><span>3</span>Confirmation</div>
+        <div class="step is-active"><span>4</span>Check-in</div>
+    </section>
+
+    <section class="card reveal delay-2">
+        <div class="card-header">
+            <h2>Historique</h2>
+            <a class="btn btn-secondary" href="/services">Retour au catalogue</a>
+        </div>
+
+        <div th:if="${message}" class="flash success" th:text="${message}"></div>
+        <div th:if="${error}" class="flash error" th:text="${error}"></div>
+
+        <table class="table">
+            <thead>
+            <tr>
+                <th>Service</th>
+                <th>Date</th>
+                <th>Heure</th>
+                <th>Statut</th>
+                <th>Action</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="b : ${bookings}">
+                <td th:text="${b.serviceId}"></td>
+                <td th:text="${b.date}"></td>
+                <td th:text="${b.startTime}"></td>
+                <td>
+                    <span class="badge"
+                          th:classappend="${b.status == 'BOOKED'} ? ' success' : (b.status == 'PENDING' ? ' pending' : ' cancelled')"
+                          th:text="${b.status}"></span>
+                </td>
+                <td>
+                    <form th:action="@{'/bookings/' + ${b.id} + '/checkin'}" method="post">
+                        <button class="btn btn-primary" type="submit">Check-in</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+
+</body>
+</html>

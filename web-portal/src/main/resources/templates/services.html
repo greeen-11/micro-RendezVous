@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Catalogue des services</title>
+    <link rel="stylesheet" href="/styles.css"/>
+</head>
+<body>
+<header class="topbar">
+    <div class="content">
+        <div class="brand">
+            <div class="brand-mark">MR</div>
+            <div class="brand-title">Micro RendezVous</div>
+        </div>
+        <nav class="nav-links">
+            <a class="is-active" href="/services">Catalogue</a>
+            <a href="/my-bookings">Mes rendez-vous</a>
+            <a class="btn btn-ghost" href="/logout">Deconnexion</a>
+        </nav>
+    </div>
+</header>
+
+<main class="page">
+    <section class="hero reveal">
+        <div>
+            <p class="eyebrow">Etape 1</p>
+            <h1>Choisissez un service</h1>
+            <p>Selectionnez un service, prenez un rendez-vous, puis faites votre check-in.
+                Le parcours est simple et chaque etape est tracee dans les services.</p>
+        </div>
+        <div class="hero-card">
+            <h3>Parcours utilisateur</h3>
+            <p>1. Choisir un service</p>
+            <p>2. Reserver un rendez-vous</p>
+            <p>3. Confirmer et faire le check-in</p>
+        </div>
+    </section>
+
+    <section class="steps reveal delay-1">
+        <div class="step is-active"><span>1</span>Catalogue</div>
+        <div class="step"><span>2</span>Reservation</div>
+        <div class="step"><span>3</span>Confirmation</div>
+        <div class="step"><span>4</span>Check-in</div>
+    </section>
+
+    <section class="card reveal delay-2">
+        <div class="card-header">
+            <h2>Services disponibles</h2>
+            <a class="btn btn-secondary" href="/my-bookings">Voir mes rendez-vous</a>
+        </div>
+        <table class="table">
+            <thead>
+            <tr>
+                <th>Nom</th>
+                <th>Categorie</th>
+                <th>Duree (min)</th>
+                <th>Capacite</th>
+                <th>Action</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="service : ${services}">
+                <td th:text="${service.name}"></td>
+                <td th:text="${service.category}"></td>
+                <td th:text="${service.slotDurationMinutes}"></td>
+                <td th:text="${service.capacity}"></td>
+                <td>
+                    <a class="btn btn-primary" th:href="@{'/bookings/new'(serviceId=${service.id})}">
+                        Prendre rendez-vous
+                    </a>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+
+</body>
+</html>

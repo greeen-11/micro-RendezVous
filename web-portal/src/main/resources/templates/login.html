@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Connexion</title>
+    <link rel="stylesheet" href="/styles.css"/>
+</head>
+<body>
+<header class="topbar">
+    <div class="content">
+        <div class="brand">
+            <div class="brand-mark">MR</div>
+            <div class="brand-title">Micro RendezVous</div>
+        </div>
+    </div>
+</header>
+
+<main class="page">
+    <section class="hero reveal">
+        <div>
+            <p class="eyebrow">Bienvenue</p>
+            <h1>Connectez-vous pour commencer</h1>
+            <p>Une fois connecte, vous pouvez explorer les services,
+                reserver un rendez-vous et faire le check-in.</p>
+        </div>
+        <div class="hero-card">
+            <h3>Flux rapide</h3>
+            <p>1. Connexion</p>
+            <p>2. Reservation</p>
+            <p>3. Check-in</p>
+        </div>
+    </section>
+
+    <section class="card reveal delay-1">
+        <div class="card-header">
+            <h2>Connexion</h2>
+        </div>
+
+        <div th:if="${error}" class="flash error" th:text="${error}"></div>
+
+        <form class="form-grid" th:action="@{/login}" th:object="${loginRequest}" method="post">
+            <div class="form-group">
+                <label for="username">Nom d'utilisateur</label>
+                <input type="text" th:field="*{username}" id="username" required/>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Mot de passe</label>
+                <input type="password" th:field="*{password}" id="password" required/>
+            </div>
+
+            <button class="btn btn-primary" type="submit">Se connecter</button>
+        </form>
+    </section>
+</main>
+
+</body>
+</html>

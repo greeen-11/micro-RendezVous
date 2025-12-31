@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Rendez-vous confirme</title>
+    <link rel="stylesheet" href="/styles.css"/>
+</head>
+<body>
+<header class="topbar">
+    <div class="content">
+        <div class="brand">
+            <div class="brand-mark">MR</div>
+            <div class="brand-title">Micro RendezVous</div>
+        </div>
+        <nav class="nav-links">
+            <a href="/services">Catalogue</a>
+            <a href="/my-bookings">Mes rendez-vous</a>
+            <a class="btn btn-ghost" href="/logout">Deconnexion</a>
+        </nav>
+    </div>
+</header>
+
+<main class="page">
+    <section class="hero reveal">
+        <div>
+            <p class="eyebrow">Etape 3</p>
+            <h1>Rendez-vous confirme</h1>
+            <p>Votre reservation est enregistree. Vous pouvez maintenant effectuer le check-in
+                depuis la page ``Mes rendez-vous''.</p>
+        </div>
+        <div class="hero-card">
+            <h3>Prochaine action</h3>
+            <p>Allez dans ``Mes rendez-vous'' pour lancer le check-in.</p>
+        </div>
+    </section>
+
+    <section class="steps reveal delay-1">
+        <div class="step"><span>1</span>Catalogue</div>
+        <div class="step"><span>2</span>Reservation</div>
+        <div class="step is-active"><span>3</span>Confirmation</div>
+        <div class="step"><span>4</span>Check-in</div>
+    </section>
+
+    <section class="card reveal delay-2">
+        <div class="card-header">
+            <h2>Details du rendez-vous</h2>
+            <span class="badge success" th:text="${booking.status}"></span>
+        </div>
+        <table class="table">
+            <tbody>
+            <tr>
+                <th>ID rendez-vous</th>
+                <td th:text="${booking.id}"></td>
+            </tr>
+            <tr>
+                <th>ID service</th>
+                <td th:text="${booking.serviceId}"></td>
+            </tr>
+            <tr>
+                <th>Date</th>
+                <td th:text="${booking.date}"></td>
+            </tr>
+            <tr>
+                <th>Heure</th>
+                <td th:text="${booking.startTime}"></td>
+            </tr>
+            </tbody>
+        </table>
+        <div style="margin-top: 1.5rem; display: flex; gap: 1rem; flex-wrap: wrap;">
+            <a class="btn btn-secondary" href="/services">Retour au catalogue</a>
+            <a class="btn btn-primary" href="/my-bookings">Voir mes rendez-vous</a>
+        </div>
+    </section>
+</main>
+
+</body>
+</html>

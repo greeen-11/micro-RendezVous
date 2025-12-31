@@ -1,0 +1,8 @@
+
+
+# On ignore les trucs inutiles, mais PAS target/
+.git
+.gitignore
+.idea
+*.iml
+.mvn

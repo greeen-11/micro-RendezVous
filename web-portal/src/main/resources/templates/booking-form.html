@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Nouveau rendez-vous</title>
+    <link rel="stylesheet" href="/styles.css"/>
+</head>
+<body>
+<header class="topbar">
+    <div class="content">
+        <div class="brand">
+            <div class="brand-mark">MR</div>
+            <div class="brand-title">Micro RendezVous</div>
+        </div>
+        <nav class="nav-links">
+            <a href="/services">Catalogue</a>
+            <a href="/my-bookings">Mes rendez-vous</a>
+            <a class="btn btn-ghost" href="/logout">Deconnexion</a>
+        </nav>
+    </div>
+</header>
+
+<main class="page">
+    <section class="hero reveal">
+        <div>
+            <p class="eyebrow">Etape 2</p>
+            <h1>Planifier votre rendez-vous</h1>
+            <p>Choisissez une date et une heure disponibles. La confirmation apparaitra
+                immediatement apres validation.</p>
+        </div>
+        <div class="hero-card">
+            <h3>Service selectionne</h3>
+            <p><strong th:text="${service.name}"></strong></p>
+            <p>Categorie : <span th:text="${service.category}"></span></p>
+            <p>Duree : <span th:text="${service.slotDurationMinutes}"></span> minutes</p>
+            <p>Capacite : <span th:text="${service.capacity}"></span></p>
+        </div>
+    </section>
+
+    <section class="steps reveal delay-1">
+        <div class="step"><span>1</span>Catalogue</div>
+        <div class="step is-active"><span>2</span>Reservation</div>
+        <div class="step"><span>3</span>Confirmation</div>
+        <div class="step"><span>4</span>Check-in</div>
+    </section>
+
+    <section class="card reveal delay-2">
+        <div class="card-header">
+            <h2>Details de la reservation</h2>
+            <a class="btn btn-secondary" href="/services">Retour au catalogue</a>
+        </div>
+        <form class="form-grid" th:action="@{/bookings}" th:object="${booking}" method="post">
+            <input type="hidden" th:field="*{serviceId}"/>
+
+            <div class="form-group">
+                <label for="date">Date</label>
+                <input type="date" th:field="*{date}" id="date" required/>
+            </div>
+
+            <div class="form-group">
+                <label for="time">Heure</label>
+                <input type="time" th:field="*{startTime}" id="time" required/>
+            </div>
+
+            <button class="btn btn-primary" type="submit">Confirmer</button>
+        </form>
+    </section>
+</main>
+
+</body>
+</html>
