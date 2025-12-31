@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="VcsDirectoryMappings">
+    <mapping directory="$PROJECT_DIR$/auth-service" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/booking-service" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/queue-service" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/service-directory-service" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/web-portal" vcs="Git" />
+  </component>
+</project>

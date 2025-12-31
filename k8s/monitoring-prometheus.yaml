@@ -1,0 +1,93 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-config
+  namespace: appointments
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 15s
+      evaluation_interval: 15s
+
+    scrape_configs:
+      - job_name: "auth-service"
+        metrics_path: /actuator/prometheus
+        basic_auth:
+          username: admin
+          password: Password123
+        static_configs:
+          - targets: ["auth-service:8085"]
+
+      - job_name: "service-directory-service"
+        metrics_path: /actuator/prometheus
+        static_configs:
+          - targets: ["service-directory-service:8081"]
+
+      - job_name: "booking-service"
+        metrics_path: /actuator/prometheus
+        static_configs:
+          - targets: ["booking-service:8082"]
+
+      - job_name: "queue-service"
+        metrics_path: /actuator/prometheus
+        static_configs:
+          - targets: ["queue-service:8083"]
+
+      - job_name: "web-portal"
+        metrics_path: /actuator/prometheus
+        static_configs:
+          - targets: ["web-portal:8084"]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prometheus
+  namespace: appointments
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: prometheus
+  template:
+    metadata:
+      labels:
+        app: prometheus
+    spec:
+      containers:
+        - name: prometheus
+          image: prom/prometheus:v2.51.2
+          args:
+            - --config.file=/etc/prometheus/prometheus.yml
+            - --storage.tsdb.path=/prometheus
+          ports:
+            - containerPort: 9090
+          volumeMounts:
+            - name: prometheus-config
+              mountPath: /etc/prometheus/prometheus.yml
+              subPath: prometheus.yml
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "300m"
+              memory: "256Mi"
+      volumes:
+        - name: prometheus-config
+          configMap:
+            name: prometheus-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prometheus
+  namespace: appointments
+spec:
+  type: NodePort
+  selector:
+    app: prometheus
+  ports:
+    - name: http
+      port: 9090
+      targetPort: 9090
+      nodePort: 30090

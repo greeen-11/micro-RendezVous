@@ -1,0 +1,78 @@
+version: "3.9"
+
+services:
+  service-directory-service:
+    image: directory-service:1.0
+    container_name: directory-service-c
+    ports:
+      - "8081:8081"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://host.docker.internal:3306/service_directory_db
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=Aymeninfo123456-
+    networks:
+      - appointments-net
+
+  booking-service:
+    image: booking-service:1.0
+    container_name: booking-service-c
+    ports:
+      - "8082:8082"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://host.docker.internal:3306/booking_db
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=Aymeninfo123456-
+      - SERVICE_DIRECTORY_BASE_URL=http://service-directory-service:8081
+    depends_on:
+      - service-directory-service
+    networks:
+      - appointments-net
+
+  auth-service:
+    image: auth-service:1.0
+    container_name: auth-service-c
+    ports:
+      - "8085:8085"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://host.docker.internal:3306/auth_db
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=Aymeninfo123456-
+    networks:
+      - appointments-net
+
+  queue-service:
+    image: queue-service:1.0
+    container_name: queue-service-c
+    ports:
+      - "8083:8083"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://host.docker.internal:3306/queue_db
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=Aymeninfo123456-
+      - BOOKING_BASE_URL=http://booking-service:8082
+    depends_on:
+      - booking-service
+    networks:
+      - appointments-net
+
+  webportal:
+    image: web-portal:1.0
+    container_name: webportal-c
+    ports:
+      - "8084:8084"
+    environment:
+      - SERVICE_DIRECTORY_BASE_URL=http://service-directory-service:8081
+      - BOOKING_BASE_URL=http://booking-service:8082
+      - AUTH_BASE_URL=http://auth-service:8085
+      - QUEUE_BASE_URL=http://queue-service:8083
+    depends_on:
+      - service-directory-service
+      - booking-service
+      - auth-service
+      - queue-service
+    networks:
+      - appointments-net
+
+networks:
+  appointments-net:
+    driver: bridge

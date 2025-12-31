@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-portal
+  namespace: appointments
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: webportal        # ⚠️ identique à l’existant
+  template:
+    metadata:
+      labels:
+        app: webportal      # ⚠️ même label ici
+    spec:
+      containers:
+        - name: webportal
+          image: web-portal:1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8084
+          env:
+            - name: SERVICE_DIRECTORY_BASE_URL
+              value: "http://service-directory-service:8081"
+            - name: BOOKING_BASE_URL
+              value: "http://booking-service:8082"
+            - name: AUTH_BASE_URL
+              value: "http://auth-service:8085"
+            - name: QUEUE_BASE_URL
+              value: "http://queue-service:8083"
+            - name: SERVER_TOMCAT_USE_RELATIVE_REDIRECTS
+              value: "true"
+          resources:
+            requests:
+              cpu: "150m"
+              memory: "256Mi"
+            limits:
+              cpu: "400m"
+              memory: "512Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-portal
+  namespace: appointments
+spec:
+  type: ClusterIP          # ✅ OK pour Ingress
+  selector:
+    app: webportal         # ⚠️ même label que le pod
+  ports:
+    - port: 8084           # port vu par l’Ingress
+      targetPort: 8084     # port du conteneur/pod
+      

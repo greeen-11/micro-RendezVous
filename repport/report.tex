@@ -1,0 +1,287 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{listings}
+\usepackage{enumitem}
+
+\title{Micro RendezVous - Project Report}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{Overview}
+Micro RendezVous is a microservices based appointment platform. Each core
+domain is isolated into its own Spring Boot service and exposed over HTTP.
+The system is containerized with Docker, orchestrated with Kubernetes,
+and includes optional API gateway, monitoring, and logging stacks.
+
+\section{Architecture Summary}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{auth-service} (port 8085): user registration and login, JWT creation.
+  \item \textbf{service-directory-service} (port 8081): catalog of services with capacity and slot duration.
+  \item \textbf{booking-service} (port 8082): bookings linked to services and users.
+  \item \textbf{queue-service} (port 8083): check-in and queue management for a service.
+  \item \textbf{web-portal} (port 8084): UI that calls the backend services.
+\end{itemize}
+
+\section{Technology Stack}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Spring Boot} for REST APIs and service logic.
+  \item \textbf{MySQL} as the relational database (one schema per service).
+  \item \textbf{Docker} for containerization.
+  \item \textbf{Kubernetes} (Minikube) for orchestration.
+  \item \textbf{NGINX} as API gateway and reverse proxy.
+  \item \textbf{Prometheus + Grafana} for monitoring and dashboards.
+  \item \textbf{Elastic Stack} (Elasticsearch, Kibana, Filebeat) for logs.
+  \item \textbf{GitLab CI} pipeline for build and image creation.
+\end{itemize}
+
+\section{Requirements Coverage (Course Checklist)}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Containerization (Docker Compose)}: each service has a Dockerfile
+  (for example \path{auth-service/Dockerfile}) and can be run locally with
+  \path{docker-compose.yml}.
+  \item \textbf{Orchestration (Kubernetes/Minikube)}: the manifests in
+  \path{k8s/} define Deployments and Services for each microservice, plus
+  ConfigMaps and Secrets.
+  \item \textbf{CI/CD}: the pipeline in \path{.gitlab-ci.yml} builds the Java
+  services and Docker images automatically.
+  \item \textbf{Database}: MySQL is used (one schema per service). The current
+  setup is a simple single instance, which is enough for the project; scaling
+  would be done with replication or managed services in production.
+  \item \textbf{API Gateway}: NGINX is the single entry point. Routing rules
+  are in \path{gateway/nginx.conf} (Docker) and \path{k8s/nginx-gateway.yaml}
+  (Kubernetes). The gateway forwards \texttt{/api/*} to services and \texttt{/}
+  to the web portal.
+  \item \textbf{Security and authentication}: auth is implemented with Spring
+  Security and JWT in \path{auth-service}. Keycloak is not integrated, but the
+  service is compatible with adding it later.
+  \item \textbf{Observability}: Prometheus scrapes \texttt{/actuator/prometheus}
+  and Grafana displays dashboards. Docker setup is in
+  \path{docker-compose.observability.yml} and Minikube setup is in
+  \path{k8s/monitoring-prometheus.yaml} and \path{k8s/monitoring-grafana.yaml}.
+  \item \textbf{Logging}: Elastic Stack is provided as an optional stack using
+  \path{docker-compose.logging.yml} and \path{logging/filebeat/filebeat.yml}.
+\end{itemize}
+
+\section{How to Run}
+\subsection{Docker Compose (Local)}
+\subsubsection{Base services}
+\begin{lstlisting}[language=bash]
+docker compose up -d
+\end{lstlisting}
+
+\subsubsection{API gateway}
+\begin{lstlisting}[language=bash]
+docker compose -f docker-compose.yml -f docker-compose.gateway.yml up -d
+\end{lstlisting}
+Gateway entrypoint: \texttt{http://localhost:8080}
+
+\subsubsection{Monitoring}
+\begin{lstlisting}[language=bash]
+docker compose -f docker-compose.yml -f docker-compose.observability.yml up -d
+\end{lstlisting}
+Grafana: \texttt{http://localhost:3000} (admin/admin).\\
+Prometheus: \texttt{http://localhost:9090}
+
+\subsubsection{Logging}
+\begin{lstlisting}[language=bash]
+docker compose -f docker-compose.yml -f docker-compose.logging.yml up -d
+\end{lstlisting}
+Kibana: \texttt{http://localhost:5601}
+
+\subsection{Minikube (Kubernetes)}
+\begin{lstlisting}[language=bash]
+kubectl apply -f k8s
+kubectl apply -f k8s/monitoring-prometheus.yaml
+kubectl apply -f k8s/monitoring-grafana.yaml
+\end{lstlisting}
+Gateway (API + UI): \texttt{minikube service -n appointments nginx-gateway --url}\\
+Grafana: \texttt{minikube service -n appointments grafana --url}\\
+Prometheus: \texttt{minikube service -n appointments prometheus --url}
+
+\section{Kubernetes Basics (Short)}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Namespace}: logical group of resources.
+  \item \textbf{Pod}: the smallest deployable unit, runs one or more containers.
+  \item \textbf{Deployment}: manages replicas and rolling updates for pods.
+  \item \textbf{Service}: stable virtual IP and DNS for pods.
+  \item \textbf{ConfigMap/Secret}: externalized configuration values.
+  \item \textbf{Ingress}: HTTP routing into the cluster (optional here).
+\end{itemize}
+
+\section{Kubernetes Manifests (k8s/)}
+\begin{itemize}[leftmargin=*]
+  \item \path{k8s/namespace.yaml}: defines the \texttt{appointments} namespace.
+  \item \path{k8s/configmap-app.yaml}: shared app URLs and service discovery values.
+  \item \path{k8s/secret-db.yaml}: database credentials (base64).
+  \item \path{k8s/auth-service.yaml}: Deployment + Service for auth-service.
+  \item \path{k8s/service-directory.yaml}: Deployment + Service for service-directory-service.
+  \item \path{k8s/booking-service.yaml}: Deployment + Service for booking-service.
+  \item \path{k8s/queue-service.yaml}: Deployment + Service for queue-service.
+  \item \path{k8s/webportal.yaml}: Deployment + Service for web-portal.
+  \item \path{k8s/ingress-webportal.yaml}: optional ingress for the web portal.
+  \item \path{k8s/nginx-gateway.yaml}: NGINX gateway Deployment + Service + ConfigMap.
+  \item \path{k8s/monitoring-prometheus.yaml}: Prometheus (ConfigMap + Deployment + Service).
+  \item \path{k8s/monitoring-grafana.yaml}: Grafana (ConfigMap + Deployment + Service).
+\end{itemize}
+
+\section{API Gateway (NGINX)}
+NGINX receives all traffic on port 8080 and routes by path:
+\begin{itemize}[leftmargin=*]
+  \item \texttt{/api/auth} to auth-service
+  \item \texttt{/api/services} to service-directory-service
+  \item \texttt{/api/bookings} to booking-service
+  \item \texttt{/api/queues} to queue-service
+  \item \texttt{/} to the web portal UI
+\end{itemize}
+Files:
+\begin{itemize}[leftmargin=*]
+  \item \path{docker-compose.gateway.yml}: gateway container definition.
+  \item \path{gateway/nginx.conf}: routing rules and reverse proxy config.
+  \item \path{k8s/nginx-gateway.yaml}: Kubernetes gateway resources.
+\end{itemize}
+
+\section{Observability (Prometheus + Grafana)}
+Prometheus scrapes \texttt{/actuator/prometheus} from each service. Grafana
+connects to Prometheus as a data source.
+\begin{itemize}[leftmargin=*]
+  \item \path{docker-compose.observability.yml}: Prometheus + Grafana containers.
+  \item \path{observability/prometheus/prometheus.yml}: scrape targets.
+  \item \path{observability/grafana/provisioning/datasources/datasource.yml}: Grafana data source.
+  \item \path{k8s/monitoring-prometheus.yaml}: Prometheus on Minikube (NodePort 30090).
+  \item \path{k8s/monitoring-grafana.yaml}: Grafana on Minikube (NodePort 30030, admin/admin).
+\end{itemize}
+
+\section{Logging (Elastic Stack)}
+Filebeat tails Docker container logs and sends them to Elasticsearch.
+Kibana is used for visualization.
+\begin{itemize}[leftmargin=*]
+  \item \path{docker-compose.logging.yml}: Elasticsearch + Kibana + Filebeat.
+  \item \path{logging/filebeat/filebeat.yml}: Filebeat input and output config.
+\end{itemize}
+
+\section{CI/CD (GitLab)}
+The pipeline compiles each service and builds Docker images.
+\begin{itemize}[leftmargin=*]
+  \item \path{.gitlab-ci.yml}: build stages and Docker build jobs.
+\end{itemize}
+
+\section{Full File Map}
+\subsection*{Root}
+\begin{itemize}[leftmargin=*]
+  \item \path{docker-compose.yml}: base services (no gateway, no monitoring).
+  \item \path{docker-compose.gateway.yml}: NGINX gateway overlay.
+  \item \path{docker-compose.observability.yml}: Prometheus + Grafana overlay.
+  \item \path{docker-compose.logging.yml}: Elastic Stack + Filebeat overlay.
+  \item \path{README.md}: runbook and quick commands.
+  \item \path{.gitlab-ci.yml}: CI pipeline.
+\end{itemize}
+
+\subsection*{auth-service}
+\begin{itemize}[leftmargin=*]
+  \item \path{auth-service/Dockerfile}: container image definition.
+  \item \path{auth-service/pom.xml}: Maven build and dependencies.
+  \item \path{auth-service/mvnw} and \path{auth-service/mvnw.cmd}: Maven wrapper.
+  \item \path{auth-service/src/main/resources/application.properties}: port, DB, JWT, actuator.
+  \item \path{auth-service/src/main/java/org/example/authservice/AuthServiceApplication.java}: Spring Boot entry point.
+  \item \path{auth-service/src/main/java/org/example/authservice/AuthController.java}: /auth endpoints.
+  \item \path{auth-service/src/main/java/org/example/authservice/AuthService.java}: registration and login logic.
+  \item \path{auth-service/src/main/java/org/example/authservice/JwtService.java}: JWT generation utilities.
+  \item \path{auth-service/src/main/java/org/example/authservice/SecurityConfig.java}: Spring Security rules.
+  \item \path{auth-service/src/main/java/org/example/authservice/UserEntity.java}: JPA entity.
+  \item \path{auth-service/src/main/java/org/example/authservice/UserRepository.java}: JPA repository.
+  \item \path{auth-service/src/main/java/org/example/authservice/dto/LoginRequest.java}: login DTO.
+  \item \path{auth-service/src/main/java/org/example/authservice/dto/RegisterRequest.java}: register DTO.
+  \item \path{auth-service/src/main/java/org/example/authservice/dto/AuthResponse.java}: login response DTO.
+  \item \path{auth-service/src/test/java/org/example/authservice/AuthServiceApplicationTests.java}: basic test.
+\end{itemize}
+
+\subsection*{service-directory-service}
+\begin{itemize}[leftmargin=*]
+  \item \path{service-directory-service/Dockerfile}: container image definition.
+  \item \path{service-directory-service/pom.xml}: Maven build and dependencies.
+  \item \path{service-directory-service/mvnw} and \path{service-directory-service/mvnw.cmd}: Maven wrapper.
+  \item \path{service-directory-service/src/main/resources/application.properties}: port, DB, actuator.
+  \item \path{service-directory-service/src/main/java/org/example/servicedirectoryservice/ServiceDirectoryServiceApplication.java}: entry point.
+  \item \path{service-directory-service/src/main/java/org/example/servicedirectoryservice/ServiceController.java}: /services CRUD.
+  \item \path{service-directory-service/src/main/java/org/example/servicedirectoryservice/ServiceDto.java}: API DTO.
+  \item \path{service-directory-service/src/main/java/org/example/servicedirectoryservice/ServiceEntity.java}: JPA entity.
+  \item \path{service-directory-service/src/main/java/org/example/servicedirectoryservice/ServiceMapper.java}: entity/DTO mapper.
+  \item \path{service-directory-service/src/main/java/org/example/servicedirectoryservice/ServiceRepository.java}: JPA repository.
+  \item \path{service-directory-service/src/test/java/org/example/servicedirectoryservice/ServiceDirectoryServiceApplicationTests.java}: basic test.
+\end{itemize}
+
+\subsection*{booking-service}
+\begin{itemize}[leftmargin=*]
+  \item \path{booking-service/Dockerfile}: container image definition.
+  \item \path{booking-service/pom.xml}: Maven build and dependencies.
+  \item \path{booking-service/mvnw} and \path{booking-service/mvnw.cmd}: Maven wrapper.
+  \item \path{booking-service/src/main/resources/application.properties}: port, DB, service URL, actuator.
+  \item \path{booking-service/src/main/java/org/example/bookingservice/BookingServiceApplication.java}: entry point.
+  \item \path{booking-service/src/main/java/org/example/bookingservice/BookingController.java}: /bookings endpoints.
+  \item \path{booking-service/src/main/java/org/example/bookingservice/BookingService.java}: booking creation logic.
+  \item \path{booking-service/src/main/java/org/example/bookingservice/BookingDto.java}: API DTO.
+  \item \path{booking-service/src/main/java/org/example/bookingservice/BookingEntity.java}: JPA entity.
+  \item \path{booking-service/src/main/java/org/example/bookingservice/BookingMapper.java}: entity/DTO mapper.
+  \item \path{booking-service/src/main/java/org/example/bookingservice/BookingRepository.java}: JPA repository.
+  \item \path{booking-service/src/main/java/org/example/bookingservice/ServiceInfoDto.java}: service info DTO.
+  \item \path{booking-service/src/main/java/org/example/bookingservice/HttpClientConfig.java}: RestTemplate config.
+  \item \path{booking-service/src/test/java/org/example/bookingservice/BookingServiceApplicationTests.java}: basic test.
+\end{itemize}
+
+\subsection*{queue-service}
+\begin{itemize}[leftmargin=*]
+  \item \path{queue-service/Dockerfile}: container image definition.
+  \item \path{queue-service/pom.xml}: Maven build and dependencies.
+  \item \path{queue-service/mvnw} and \path{queue-service/mvnw.cmd}: Maven wrapper.
+  \item \path{queue-service/src/main/resources/application.properties}: port, DB, service URL, actuator.
+  \item \path{queue-service/src/main/java/org/example/queueservice/QueueServiceApplication.java}: entry point.
+  \item \path{queue-service/src/main/java/org/example/queueservice/QueueController.java}: /queues endpoints.
+  \item \path{queue-service/src/main/java/org/example/queueservice/QueueService.java}: queue logic.
+  \item \path{queue-service/src/main/java/org/example/queueservice/QueueEntryDto.java}: API DTO.
+  \item \path{queue-service/src/main/java/org/example/queueservice/QueueEntryEntity.java}: JPA entity.
+  \item \path{queue-service/src/main/java/org/example/queueservice/QueueEntryMapper.java}: entity/DTO mapper.
+  \item \path{queue-service/src/main/java/org/example/queueservice/QueueEntryRepository.java}: JPA repository.
+  \item \path{queue-service/src/main/java/org/example/queueservice/CheckInRequest.java}: check-in request DTO.
+  \item \path{queue-service/src/main/java/org/example/queueservice/BookingInfoDto.java}: booking info DTO.
+  \item \path{queue-service/src/main/java/org/example/queueservice/HttpClientConfig.java}: RestTemplate config.
+  \item \path{queue-service/src/test/java/org/example/queueservice/QueueServiceApplicationTests.java}: basic test.
+\end{itemize}
+
+\subsection*{web-portal}
+\begin{itemize}[leftmargin=*]
+  \item \path{web-portal/Dockerfile}: container image definition.
+  \item \path{web-portal/pom.xml}: Maven build and dependencies.
+  \item \path{web-portal/mvnw} and \path{web-portal/mvnw.cmd}: Maven wrapper.
+  \item \path{web-portal/src/main/resources/application.properties}: port, backend base URLs, actuator.
+  \item \path{web-portal/src/main/java/org/example/webportal/WebPortalApplication.java}: entry point.
+  \item \path{web-portal/src/main/java/org/example/webportal/AuthWebController.java}: login and session flow.
+  \item \path{web-portal/src/main/java/org/example/webportal/ServiceController.java}: UI endpoints for services/bookings/queue.
+  \item \path{web-portal/src/main/java/org/example/webportal/HttpClientConfig.java}: RestTemplate config.
+  \item \path{web-portal/src/main/java/org/example/webportal/ServiceDto.java}: service DTO.
+  \item \path{web-portal/src/main/java/org/example/webportal/BookingDto.java}: booking DTO.
+  \item \path{web-portal/src/main/java/org/example/webportal/AuthResponse.java}: auth response DTO.
+  \item \path{web-portal/src/main/java/org/example/webportal/LoginRequest.java}: login request DTO.
+  \item \path{web-portal/src/main/resources/templates/services.html}: service list UI.
+  \item \path{web-portal/src/main/resources/templates/booking-form.html}: booking creation UI.
+  \item \path{web-portal/src/main/resources/templates/booking-success.html}: booking confirmation UI.
+  \item \path{web-portal/src/main/resources/templates/my-bookings.html}: user bookings UI.
+  \item \path{web-portal/src/main/resources/templates/queue.html}: queue UI.
+  \item \path{web-portal/src/main/resources/templates/login.html}: login UI.
+  \item \path{web-portal/src/main/resources/static/styles.css}: shared UI styles.
+  \item \path{web-portal/src/test/java/org/example/webportal/WebPortalApplicationTests.java}: basic test.
+\end{itemize}
+
+\section{Notes and Common Issues}
+\begin{itemize}[leftmargin=*]
+  \item In Kubernetes, service-to-service calls must use service DNS names,
+  not \texttt{localhost}. Example: \texttt{http://service-directory-service:8081}.
+  \item If Prometheus shows a 401 for auth-service, the scrape needs basic auth.
+  \item If Docker cannot pull base images, check DNS and network access.
+\end{itemize}
+
+\end{document}

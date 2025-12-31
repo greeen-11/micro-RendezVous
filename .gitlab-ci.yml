@@ -1,0 +1,54 @@
+stages:
+  - build
+  - docker
+
+variables:
+  MAVEN_OPTS: "-Dmaven.repo.local=.m2/repository"
+
+.build_job: &build_job
+  stage: build
+  image: maven:3.9.6-eclipse-temurin-21
+  script:
+    - mvn -f $SERVICE_DIR/pom.xml -DskipTests package
+  artifacts:
+    paths:
+      - $SERVICE_DIR/target/*.jar
+
+build-auth-service:
+  <<: *build_job
+  variables:
+    SERVICE_DIR: auth-service
+
+build-service-directory-service:
+  <<: *build_job
+  variables:
+    SERVICE_DIR: service-directory-service
+
+build-booking-service:
+  <<: *build_job
+  variables:
+    SERVICE_DIR: booking-service
+
+build-queue-service:
+  <<: *build_job
+  variables:
+    SERVICE_DIR: queue-service
+
+build-web-portal:
+  <<: *build_job
+  variables:
+    SERVICE_DIR: web-portal
+
+docker-build:
+  stage: docker
+  image: docker:27
+  services:
+    - docker:27-dind
+  variables:
+    DOCKER_TLS_CERTDIR: ""
+  script:
+    - docker build -t auth-service:1.0 ./auth-service
+    - docker build -t directory-service:1.0 ./service-directory-service
+    - docker build -t booking-service:1.0 ./booking-service
+    - docker build -t queue-service:1.0 ./queue-service
+    - docker build -t web-portal:1.0 ./web-portal

@@ -1,0 +1,129 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nginx-gateway-config
+  namespace: appointments
+data:
+  nginx.conf: |
+    events {}
+
+    http {
+      upstream auth_service {
+        server auth-service:8085;
+      }
+
+      upstream directory_service {
+        server service-directory-service:8081;
+      }
+
+      upstream booking_service {
+        server booking-service:8082;
+      }
+
+      upstream queue_service {
+        server queue-service:8083;
+      }
+
+      upstream web_portal {
+        server web-portal:8084;
+      }
+
+      server {
+        listen 80;
+
+        location = /api/auth {
+          proxy_pass http://auth_service/auth;
+        }
+
+        location /api/auth/ {
+          proxy_pass http://auth_service/auth/;
+        }
+
+        location = /api/services {
+          proxy_pass http://directory_service/services;
+        }
+
+        location /api/services/ {
+          proxy_pass http://directory_service/services/;
+        }
+
+        location = /api/bookings {
+          proxy_pass http://booking_service/bookings;
+        }
+
+        location /api/bookings/ {
+          proxy_pass http://booking_service/bookings/;
+        }
+
+        location = /api/queues {
+          proxy_pass http://queue_service/queues;
+        }
+
+        location /api/queues/ {
+          proxy_pass http://queue_service/queues/;
+        }
+
+        location / {
+          proxy_pass http://web_portal;
+        }
+
+        proxy_redirect off;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-Port $server_port;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+      }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-gateway
+  namespace: appointments
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nginx-gateway
+  template:
+    metadata:
+      labels:
+        app: nginx-gateway
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.27-alpine
+          ports:
+            - containerPort: 80
+          volumeMounts:
+            - name: nginx-config
+              mountPath: /etc/nginx/nginx.conf
+              subPath: nginx.conf
+          resources:
+            requests:
+              memory: "64Mi"
+              cpu: "100m"
+            limits:
+              memory: "128Mi"
+              cpu: "200m"
+      volumes:
+        - name: nginx-config
+          configMap:
+            name: nginx-gateway-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx-gateway
+  namespace: appointments
+spec:
+  type: NodePort
+  selector:
+    app: nginx-gateway
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80
+      nodePort: 30080

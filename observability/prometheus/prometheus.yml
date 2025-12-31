@@ -1,0 +1,32 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: auth-service
+    metrics_path: /actuator/prometheus
+    basic_auth:
+      username: admin
+      password: Password123
+    static_configs:
+      - targets: ["auth-service:8085"]
+
+  - job_name: service-directory-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["service-directory-service:8081"]
+
+  - job_name: booking-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["booking-service:8082"]
+
+  - job_name: queue-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["queue-service:8083"]
+
+  - job_name: web-portal
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["webportal:8084"]
